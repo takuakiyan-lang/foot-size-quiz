@@ -1,0 +1,398 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+    <meta charset="UTF-8">
+    <meta name="viewport" content="width=device-width, initial-scale=1.0">
+    <title>足のサイズ診断 - ソウルフットサイズ診断</title>
+    <script crossorigin src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+    <script crossorigin src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+    <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+    <style>
+        * {
+            margin: 0;
+            padding: 0;
+            box-sizing: border-box;
+        }
+        
+        body {
+            font-family: 'Segoe UI', 'Helvetica Neue', sans-serif;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            min-height: 100vh;
+            display: flex;
+            justify-content: center;
+            align-items: center;
+            padding: 20px;
+        }
+        
+        .container {
+            background: white;
+            border-radius: 20px;
+            box-shadow: 0 20px 60px rgba(0, 0, 0, 0.3);
+            max-width: 500px;
+            width: 100%;
+            padding: 40px;
+        }
+        
+        .title {
+            text-align: center;
+            color: #333;
+            margin-bottom: 10px;
+            font-size: 28px;
+            font-weight: bold;
+        }
+        
+        .subtitle {
+            text-align: center;
+            color: #999;
+            margin-bottom: 30px;
+            font-size: 14px;
+        }
+        
+        .form-group {
+            margin-bottom: 25px;
+        }
+        
+        .form-group label {
+            display: block;
+            margin-bottom: 8px;
+            color: #555;
+            font-weight: 600;
+            font-size: 14px;
+        }
+        
+        .form-group input,
+        .form-group select {
+            width: 100%;
+            padding: 12px;
+            border: 2px solid #e0e0e0;
+            border-radius: 8px;
+            font-size: 14px;
+            transition: border-color 0.3s;
+        }
+        
+        .form-group input:focus,
+        .form-group select:focus {
+            outline: none;
+            border-color: #667eea;
+        }
+        
+        .button {
+            width: 100%;
+            padding: 14px;
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            border: none;
+            border-radius: 8px;
+            font-size: 16px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: transform 0.2s, box-shadow 0.2s;
+        }
+        
+        .button:hover {
+            transform: translateY(-2px);
+            box-shadow: 0 10px 20px rgba(102, 126, 234, 0.4);
+        }
+        
+        .button:active {
+            transform: translateY(0);
+        }
+        
+        .result-screen {
+            animation: fadeIn 0.5s ease-in;
+        }
+        
+        @keyframes fadeIn {
+            from {
+                opacity: 0;
+                transform: translateY(10px);
+            }
+            to {
+                opacity: 1;
+                transform: translateY(0);
+            }
+        }
+        
+        .result-size {
+            background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+            color: white;
+            padding: 30px;
+            border-radius: 12px;
+            text-align: center;
+            margin-bottom: 30px;
+        }
+        
+        .result-size-label {
+            font-size: 14px;
+            opacity: 0.9;
+            margin-bottom: 8px;
+        }
+        
+        .result-size-value {
+            font-size: 60px;
+            font-weight: bold;
+            margin-bottom: 5px;
+        }
+        
+        .result-size-unit {
+            font-size: 18px;
+            opacity: 0.9;
+        }
+        
+        .result-content {
+            background: #f8f9fa;
+            padding: 25px;
+            border-radius: 12px;
+            margin-bottom: 25px;
+        }
+        
+        .result-item {
+            margin-bottom: 20px;
+        }
+        
+        .result-item:last-child {
+            margin-bottom: 0;
+        }
+        
+        .result-item-label {
+            font-size: 12px;
+            color: #999;
+            text-transform: uppercase;
+            letter-spacing: 1px;
+            margin-bottom: 5px;
+        }
+        
+        .result-item-value {
+            font-size: 18px;
+            color: #333;
+            font-weight: 600;
+        }
+        
+        .diagnosis-box {
+            background: white;
+            border-left: 4px solid #667eea;
+            padding: 20px;
+            border-radius: 8px;
+            margin-bottom: 20px;
+        }
+        
+        .diagnosis-title {
+            font-size: 16px;
+            font-weight: 600;
+            color: #333;
+            margin-bottom: 10px;
+        }
+        
+        .diagnosis-text {
+            font-size: 14px;
+            color: #666;
+            line-height: 1.6;
+        }
+        
+        .back-button {
+            width: 100%;
+            padding: 12px;
+            background: #f0f0f0;
+            color: #333;
+            border: none;
+            border-radius: 8px;
+            font-size: 14px;
+            font-weight: 600;
+            cursor: pointer;
+            transition: background 0.2s;
+        }
+        
+        .back-button:hover {
+            background: #e0e0e0;
+        }
+    </style>
+</head>
+<body>
+    <div id="root"></div>
+    
+    <script type="text/babel">
+        const App = () => {
+            const [screen, setScreen] = React.useState('input'); // 'input' or 'result'
+            const [formData, setFormData] = React.useState({
+                shoeSize: '',
+                gender: 'other',
+                zodiac: ''
+            });
+            const [result, setResult] = React.useState(null);
+            
+            const zodiacSigns = [
+                { value: 'aries', label: '♈ おひつじ座' },
+                { value: 'taurus', label: '♉ おうし座' },
+                { value: 'gemini', label: '♊ ふたご座' },
+                { value: 'cancer', label: '♋ かに座' },
+                { value: 'leo', label: '♌ しし座' },
+                { value: 'virgo', label: '♍ おとめ座' },
+                { value: 'libra', label: '♎ てんびん座' },
+                { value: 'scorpio', label: '♏ さそり座' },
+                { value: 'sagittarius', label: '♐ いて座' },
+                { value: 'capricorn', label: '♑ やぎ座' },
+                { value: 'aquarius', label: '♒ みずがめ座' },
+                { value: 'pisces', label: '♓ うお座' }
+            ];
+            
+            const genderTraits = {
+                male: '足のサイズが大きい方です。スケール感のある行動力が特徴です。',
+                female: '足のサイズが小さい方です。細やかな気配りが得意です。',
+                other: 'ユニークなサイズ感です。個性的なアプローチをします。'
+            };
+            
+            const zodiacTraits = {
+                aries: 'スピーディーな行動で目標達成。新しいサイズ感に挑戦します。',
+                taurus: '安定感を大事にする慎重派。確実なサイズ感で信頼を勝ち取ります。',
+                gemini: 'フレキシブルなサイズ対応能力。状況に応じて変わります。',
+                cancer: '感情豊かな判断が得意。心地よいサイズ感を大事にします。',
+                leo: 'リーダーシップ溢れるサイズ感。存在感を放ちます。',
+                virgo: '完璧さを求める細身の視点。細かいサイズの違いに気づきます。',
+                libra: 'バランス感覚に優れたサイズ判断。調和を大事にします。',
+                scorpio: '深く掘り下げる力強いサイズ感。本質を見抜きます。',
+                sagittarius: '広い視野で大きなサイズにチャレンジ。冒険心旺盛です。',
+                capricorn: '実績重視のシビアなサイズ感。着実に進みます。',
+                aquarius: '革新的なサイズ概念。従来にとらわれません。',
+                pisces: '想像力豊かなサイズ感。夢と現実の境界を優しく引きます。'
+            };
+            
+            const handleInputChange = (e) => {
+                const { name, value } = e.target;
+                setFormData(prev => ({
+                    ...prev,
+                    [name]: value
+                }));
+            };
+            
+            const handleSubmit = (e) => {
+                e.preventDefault();
+                if (!formData.shoeSize || !formData.gender || !formData.zodiac) {
+                    alert('すべての項目を入力してください');
+                    return;
+                }
+                
+                const diagnosis = {
+                    shoeSize: formData.shoeSize,
+                    gender: formData.gender,
+                    zodiac: formData.zodiac,
+                    genderTrait: genderTraits[formData.gender],
+                    zodiacTrait: zodiacTraits[formData.zodiac]
+                };
+                
+                setResult(diagnosis);
+                setScreen('result');
+            };
+            
+            const handleReset = () => {
+                setFormData({
+                    shoeSize: '',
+                    gender: 'other',
+                    zodiac: ''
+                });
+                setResult(null);
+                setScreen('input');
+            };
+            
+            return (
+                <div className="container">
+                    {screen === 'input' ? (
+                        <>
+                            <h1 className="title">足のサイズ診断</h1>
+                            <p className="subtitle">ソウルフットサイズ診断</p>
+                            
+                            <form onSubmit={handleSubmit}>
+                                <div className="form-group">
+                                    <label htmlFor="shoeSize">足のサイズ (cm)</label>
+                                    <input
+                                        type="number"
+                                        id="shoeSize"
+                                        name="shoeSize"
+                                        value={formData.shoeSize}
+                                        onChange={handleInputChange}
+                                        placeholder="例: 24.5"
+                                        step="0.5"
+                                        min="15"
+                                        max="35"
+                                    />
+                                </div>
+                                
+                                <div className="form-group">
+                                    <label htmlFor="gender">性別</label>
+                                    <select
+                                        id="gender"
+                                        name="gender"
+                                        value={formData.gender}
+                                        onChange={handleInputChange}
+                                    >
+                                        <option value="male">男性</option>
+                                        <option value="female">女性</option>
+                                        <option value="other">その他</option>
+                                    </select>
+                                </div>
+                                
+                                <div className="form-group">
+                                    <label htmlFor="zodiac">星座</label>
+                                    <select
+                                        id="zodiac"
+                                        name="zodiac"
+                                        value={formData.zodiac}
+                                        onChange={handleInputChange}
+                                    >
+                                        <option value="">星座を選択してください</option>
+                                        {zodiacSigns.map(sign => (
+                                            <option key={sign.value} value={sign.value}>
+                                                {sign.label}
+                                            </option>
+                                        ))}
+                                    </select>
+                                </div>
+                                
+                                <button type="submit" className="button">診断結果を見る</button>
+                            </form>
+                        </>
+                    ) : (
+                        <div className="result-screen">
+                            <div className="result-size">
+                                <div className="result-size-label">あなたの足のサイズ</div>
+                                <div className="result-size-value">{result.shoeSize}</div>
+                                <div className="result-size-unit">cm</div>
+                            </div>
+                            
+                            <div className="result-content">
+                                <div className="result-item">
+                                    <div className="result-item-label">性別の特性</div>
+                                    <div className="result-item-value">
+                                        {result.gender === 'male' ? '男性' : result.gender === 'female' ? '女性' : 'その他'}
+                                    </div>
+                                </div>
+                                
+                                <div className="result-item">
+                                    <div className="result-item-label">星座</div>
+                                    <div className="result-item-value">
+                                        {zodiacSigns.find(s => s.value === result.zodiac)?.label}
+                                    </div>
+                                </div>
+                            </div>
+                            
+                            <div className="diagnosis-box">
+                                <div className="diagnosis-title">📍 あなたのサイズ特性</div>
+                                <div className="diagnosis-text">{result.genderTrait}</div>
+                            </div>
+                            
+                            <div className="diagnosis-box">
+                                <div className="diagnosis-title">⭐ 星座からのメッセージ</div>
+                                <div className="diagnosis-text">{result.zodiacTrait}</div>
+                            </div>
+                            
+                            <button onClick={handleReset} className="back-button">別の診断をする</button>
+                        </div>
+                    )}
+                </div>
+            );
+        };
+        
+        const root = ReactDOM.createRoot(document.getElementById('root'));
+        root.render(<App />);
+    </script>
+</body>
+</html>
